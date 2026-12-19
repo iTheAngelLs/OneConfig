@@ -34,6 +34,7 @@ import org.polyfrost.oneconfig.internal.ui.navigation.graph.ModsGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.PreferencesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ProfilesGraph
 import org.polyfrost.oneconfig.internal.ui.navigation.graph.ThemesGraph
+import org.polyfrost.oneconfig.internal.ui.pages.TexturePacksPage
 import org.polyfrost.oneconfig.internal.ui.screens.Changelog
 import org.polyfrost.oneconfig.internal.ui.screens.Credits
 import org.polyfrost.oneconfig.internal.ui.screens.Hotwire
@@ -103,6 +104,7 @@ object BuiltinPages {
                 }
                 OneConfigPages.register(page)
             }
+            OneConfigPages.registerIfAbsent(TexturePacksPage())
             registered = true
         }
     }
