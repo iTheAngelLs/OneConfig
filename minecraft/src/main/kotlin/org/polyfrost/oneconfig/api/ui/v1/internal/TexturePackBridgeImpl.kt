@@ -24,19 +24,24 @@ class TexturePackBridgeImpl : TexturePackBridge {
         null
     }
 
+    // Packs que se pueden elegir: los mismos que muestra el menú de Minecraft.
+    // Se ocultan solo los obligatorios del juego, como el pack base.
+    private fun selectablePacks(repository: PackRepository): List<Pack> =
+        repository.availableIds
+            .mapNotNull { repository.getPack(it) }
+            .filter { !it.isRequired && it.id != "vanilla" }
+
     // Los activos van primero, en el orden en que Minecraft los tiene; el resto después
     override fun packs(): List<TexturePackEntry> {
         val repository = repository()
         val selectedList = repository.selectedIds.toList()
-        return repository.availableIds
-            .filter { it.startsWith("file/") }
-            .mapNotNull { id ->
-                val pack = repository.getPack(id) ?: return@mapNotNull null
+        return selectablePacks(repository)
+            .map { pack ->
                 TexturePackEntry(
-                    id = id,
+                    id = pack.id,
                     name = clean(pack.title.string),
                     description = clean(pack.description.string),
-                    enabled = id in selectedList,
+                    enabled = pack.id in selectedList,
                     icon = loadIcon(pack),
                     incompatible = !pack.compatibility.isCompatible,
                 )
@@ -44,12 +49,13 @@ class TexturePackBridgeImpl : TexturePackBridge {
             .sortedBy { selectedList.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }
     }
 
-    // Guarda la selección en el juego y en las opciones, y recarga los packs de inmediato
+    // Reemplaza solo los packs que muestra esta página; los obligatorios se conservan
     override fun apply(enabledIds: List<String>) {
         val mc = Minecraft.getInstance()
         val repository = mc.resourcePackRepository
-        val builtIn = repository.selectedIds.filter { !it.startsWith("file/") }
-        val selected = builtIn + enabledIds.filter { it.startsWith("file/") }
+        val managed = selectablePacks(repository).map { it.id }.toSet()
+        val kept = repository.selectedIds.filter { it !in managed }
+        val selected = kept + enabledIds
         repository.setSelected(selected)
         mc.options.resourcePacks = selected.toMutableList()
         mc.options.save()
